@@ -36,11 +36,16 @@ main :: proc() {
 	})
 	closest_n := pairs[:CONNECTIONS]
 
-	circuits := create_circuits(closest_n)
+	circuits, _ := create_circuits(closest_n)
 	defer delete_circuits(circuits)
 
 	part_1 := three_largest_product(circuits)
 	fmt.println(part_1)
+
+	circuits_all, last_pair := create_circuits(pairs)
+	defer delete_circuits(circuits_all)
+	part_2 := last_x_product(points, last_pair, circuits_all)
+	fmt.println(part_2)
 }
 
 read_lines :: proc(data: []byte) -> []string {
@@ -102,9 +107,10 @@ pseudo_distance :: proc(p: [3]int, q: [3]int) -> int {
 	return dist2
 }
 
-create_circuits :: proc(pairs: []Pair) -> [][]int {
+create_circuits :: proc(pairs: []Pair) -> ([][]int, Pair) {
 	circuits: [dynamic][dynamic]int
 	defer delete(circuits)
+	last_pair := Pair{}
 	for pair in pairs {
 		found_p := -1
 		found_q := -1
@@ -123,26 +129,30 @@ create_circuits :: proc(pairs: []Pair) -> [][]int {
 			append(&circuits[found_p], ..circuits[found_q][:])
 			delete(circuits[found_q])
 			ordered_remove(&circuits, found_q)
+			last_pair = pair
 			continue
 		}
 		if found_p != -1 {
 			append(&circuits[found_p], pair.q)
+			last_pair = pair
 			continue
 		}
 		if found_q != -1 {
 			append(&circuits[found_q], pair.p)
+			last_pair = pair
 			continue
 		}
 		circuit: [dynamic]int
 		append(&circuit, pair.p, pair.q)
 		append(&circuits, circuit)
+		last_pair = pair
 	}
 
 	result := make([][]int, len(circuits))
 	for circuit, i in circuits {
 		result[i] = circuit[:]
 	}
-	return result
+	return result, last_pair
 }
 
 delete_circuits :: proc(circuits: [][]int) {
@@ -166,4 +176,14 @@ three_largest_product :: proc(circuits: [][]int) -> int {
 		result *= len(c)
 	}
 	return result
+}
+
+last_x_product :: proc(points: [][3]int, pair: Pair, circuits: [][]int) -> int {
+	if len(circuits) != 1 || len(circuits[0]) != len(points) {
+		fmt.println(
+			"failed to calculate product of last connecting pair: not all points connected in one circuit",
+		)
+		os.exit(1)
+	}
+	return points[pair.p].x * points[pair.q].x
 }
