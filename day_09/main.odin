@@ -5,7 +5,7 @@ import "core:os"
 import "core:strconv"
 import "core:strings"
 
-INPUT_FILE :: "input.txt"
+INPUT_FILE :: "example.txt"
 
 main :: proc() {
 	data, err := os.read_entire_file(INPUT_FILE, context.allocator)
@@ -19,7 +19,7 @@ main :: proc() {
 	defer delete(lines)
 	points := parse_points(lines)
 	defer delete(points)
-	part_1 := largest_area(points)
+	part_1 := largest_area(points, check_inside = false)
 	fmt.println(part_1)
 }
 
@@ -63,10 +63,13 @@ parse_points :: proc(lines: []string) -> [][2]int {
 	return points
 }
 
-largest_area :: proc(points: [][2]int) -> int {
+largest_area :: proc(points: [][2]int, check_inside: bool) -> int {
 	largest := 0
 	for i in 0 ..< len(points) {
 		for j in i + 1 ..< len(points) {
+			if check_inside {
+
+			}
 			a := area(points[i], points[j])
 			largest = max(largest, a)
 		}
@@ -78,4 +81,17 @@ area :: proc(p: [2]int, q: [2]int) -> int {
 	a := abs(p.x - q.x) + 1
 	b := abs(p.y - q.y) + 1
 	return a * b
+}
+
+is_inside :: proc(p: [2]int, q: [2]int, points: [][2]int) -> bool {
+	result := true
+	count := len(points)
+	pq := [2]int{p.y, q.x}
+	qp := [2]int{q.y, p.x}
+
+	for i in 0 ..< count {
+
+	}
+
+	return result
 }
