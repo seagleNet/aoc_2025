@@ -7,6 +7,15 @@ import "core:strings"
 INPUT_FILE :: "input.txt"
 
 Devices :: map[string][]string
+Contains_Cache :: map[Device_Contains]int
+Device_Contains :: struct {
+	device:   string,
+	contains: Contains,
+}
+Contains :: struct {
+	dac: bool,
+	fft: bool,
+}
 
 main :: proc() {
 	data, err := os.read_entire_file(INPUT_FILE, context.allocator)
@@ -23,6 +32,7 @@ main :: proc() {
 	defer delete_devices(devices)
 
 	fmt.println(part_1(devices))
+	fmt.println(part_2(devices))
 }
 
 read_lines :: proc(data: []byte) -> []string {
@@ -72,5 +82,42 @@ count_paths_to_out :: proc(devices: Devices, device: string) -> int {
 	for target in devices[device] {
 		count += count_paths_to_out(devices, target)
 	}
+	return count
+}
+
+part_2 :: proc(devices: Devices) -> int {
+	cache := Contains_Cache{}
+	defer delete(cache)
+	return count_paths_containing_dac_fft(devices, device = "svr", contains = {}, cache = &cache)
+}
+
+count_paths_containing_dac_fft :: proc(
+	devices: Devices,
+	device: string,
+	contains: Contains,
+	cache: ^Contains_Cache,
+) -> int {
+	cached, ok := cache[{device, contains}]
+	if ok {
+		return cached
+	}
+	if device == "out" {
+		if contains.dac && contains.fft {
+			return 1
+		}
+		return 0
+	}
+	count := 0
+	next_contains := contains
+	switch device {
+	case "dac":
+		next_contains.dac = true
+	case "fft":
+		next_contains.fft = true
+	}
+	for target in devices[device] {
+		count += count_paths_containing_dac_fft(devices, target, next_contains, cache)
+	}
+	cache[{device, contains}] = count
 	return count
 }
